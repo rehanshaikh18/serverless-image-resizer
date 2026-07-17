@@ -1,0 +1,313 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Serverless Image Optimizer</title>
+
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+
+<h1>📷 Serverless Image Optimizer</h1>
+
+<p>
+AWS Lambda + Amazon S3
+</p>
+
+</header>
+
+
+<div class="upload-card">
+
+<h2>Upload Image</h2>
+
+<div id="drop-area">
+
+<p>Drag & Drop Image Here</p>
+
+<p>OR</p>
+
+<input
+type="file"
+id="fileInput"
+accept="image/*"
+hidden>
+
+<button
+id="chooseBtn">
+Choose Image
+</button>
+
+<p id="fileName">
+No file selected
+</p>
+
+</div>
+
+<button
+id="uploadBtn">
+Upload Image
+</button>
+
+</div>
+
+
+<div class="progress-card">
+
+<div class="progress">
+
+<div
+id="progressBar">
+</div>
+
+</div>
+
+<p id="status">
+Waiting for upload...
+</p>
+
+</div>
+
+
+<div class="image-section">
+
+
+<div class="image-card">
+
+<h2>Original Image</h2>
+
+<img
+id="originalPreview"
+src=""
+
+alt="">
+
+<p>
+
+<b>Original Size :</b>
+
+<span id="originalSize">
+
+--
+
+</span>
+
+</p>
+
+</div>
+
+
+
+<div class="image-card">
+
+<h2>Compressed Image</h2>
+
+<img
+id="compressedPreview"
+src=""
+
+alt="">
+
+<p>
+
+<b>Compressed Size :</b>
+
+<span id="compressedSize">
+
+--
+
+</span>
+
+</p>
+
+<p>
+
+<b>Reduction :</b>
+
+<span id="reduction">
+
+--
+
+</span>
+
+</p>
+
+<a
+id="downloadBtn"
+href="#"
+target="_blank">
+
+Download Compressed Image
+
+</a>
+
+</div>
+
+</div>
+
+
+</div>
+
+<script src="script.js">
+
+</script>
+
+</body>
+
+</html> -->  
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Optimizer — S3 → Lambda → Optimized</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="grain"></div>
+
+<div class="container">
+
+  <header class="hero">
+    <p class="eyebrow">AWS LAMBDA · AMAZON S3 · SERVERLESS</p>
+    <h1>Image Optimizer</h1>
+    <p class="hero-sub">Drop a file. It lands in S3, a Lambda function compresses it, and you get back a lighter image — no server, no queue to babysit.</p>
+
+    <div class="pipeline" id="pipeline" aria-hidden="true">
+      <svg viewBox="0 0 720 120" class="pipeline-svg">
+        <line x1="80" y1="60" x2="640" y2="60" class="pipeline-track" />
+        <line id="pipelineFill" x1="80" y1="60" x2="80" y2="60" class="pipeline-fill" />
+      </svg>
+      <div class="pipeline-nodes">
+        <div class="node" data-node="0">
+          <div class="node-dot"><span class="node-icon">↑</span></div>
+          <span class="node-label">Upload</span>
+        </div>
+        <div class="node" data-node="1">
+          <div class="node-dot"><span class="node-icon">◧</span></div>
+          <span class="node-label">S3 Bucket</span>
+        </div>
+        <div class="node" data-node="2">
+          <div class="node-dot"><span class="node-icon">λ</span></div>
+          <span class="node-label">Lambda Compress</span>
+        </div>
+        <div class="node" data-node="3">
+          <div class="node-dot"><span class="node-icon">✓</span></div>
+          <span class="node-label">Deliver</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="panel upload-panel">
+      <div class="panel-head">
+        <h2>01 · Select image</h2>
+        <span class="tag" id="fileTag">no file</span>
+      </div>
+
+      <div id="drop-area" tabindex="0" role="button" aria-label="Choose an image file">
+        <div class="drop-glyph">⇪</div>
+        <p class="drop-primary">Drag &amp; drop an image</p>
+        <p class="drop-secondary">or</p>
+        <button id="chooseBtn" type="button">Choose file</button>
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <p id="fileName">No file selected</p>
+      </div>
+
+      <button id="uploadBtn" class="primary-btn" type="button">
+        <span>Upload &amp; optimize</span>
+      </button>
+    </section>
+
+    <section class="panel log-panel">
+      <div class="panel-head">
+        <h2>02 · Pipeline status</h2>
+        <span class="tag" id="statusTag">idle</span>
+      </div>
+
+      <div class="progress-track">
+        <div id="progressBar"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="progressPercent">0%</span>
+        <span id="status">Waiting for upload…</span>
+      </div>
+
+      <div class="terminal" id="terminal" aria-live="polite">
+        <p class="term-line term-placeholder">$ awaiting input…</p>
+      </div>
+    </section>
+
+    <section class="panel result-panel">
+      <div class="panel-head">
+        <h2>03 · Result</h2>
+        <span class="tag" id="reductionTag">— % smaller</span>
+      </div>
+
+      <div class="compare" id="compare">
+        <div class="compare-side compare-before">
+          <img id="originalPreview" src="" alt="">
+          <span class="compare-badge">Original</span>
+        </div>
+        <div class="compare-side compare-after" id="compareAfter">
+          <img id="compressedPreview" src="" alt="">
+          <span class="compare-badge">Compressed</span>
+        </div>
+        <div class="compare-handle" id="compareHandle">
+          <div class="handle-grip">⇔</div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <span class="stat-label">Original</span>
+          <span class="stat-value" id="originalSize">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Compressed</span>
+          <span class="stat-value" id="compressedSize">—</span>
+        </div>
+        <div class="stat stat-highlight">
+          <span class="stat-label">Reduction</span>
+          <span class="stat-value" id="reduction">—</span>
+        </div>
+      </div>
+
+      <a id="downloadBtn" href="#" target="_blank">
+        <span>Download compressed image</span>
+      </a>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Built on a serverless pipeline · Amazon S3 for storage · AWS Lambda for compression</p>
+  </footer>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
